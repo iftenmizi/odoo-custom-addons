@@ -1,0 +1,11 @@
+; Copiez ce fichier en "odoo.conf" puis adaptez les chemins à votre installation.
+[options]
+addons_path = C:\Program Files\Odoo 18.0.XXXXXXXX\server\odoo\addons,C:\odoo-custom-addons
+admin_passwd = admin
+db_host = localhost
+db_port = 5432
+db_user = openpg
+db_password = openpgpwd
+http_port = 8070
+data_dir = C:\odoo-data
+logfile = C:\odoo-data\odoo.log

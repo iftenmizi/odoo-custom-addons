@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_quality_root" name="Qualité" parent="mrp.menu_mrp_root"
+              sequence="60" groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_quality_nonconformity" name="Non-conformités"
+              parent="menu_quality_root" action="action_quality_nonconformity" sequence="10"/>
+    <menuitem id="menu_quality_analysis" name="Analyse des non-conformités"
+              parent="menu_quality_root" action="action_quality_nonconformity_analysis" sequence="20"/>
+    <menuitem id="menu_quality_dashboard" name="Taux de défauts et rebuts"
+              parent="menu_quality_root" action="action_quality_defect_analysis" sequence="30"/>
+    <menuitem id="menu_quality_config" name="Configuration" parent="menu_quality_root"
+              sequence="90" groups="mrp.group_mrp_manager"/>
+    <menuitem id="menu_quality_defect_type" name="Types de défauts"
+              parent="menu_quality_config" action="action_quality_defect_type" sequence="10"/>
+</odoo>

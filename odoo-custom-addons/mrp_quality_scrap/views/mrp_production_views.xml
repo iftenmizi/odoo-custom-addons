@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mrp_production_form_quality" model="ir.ui.view">
+        <field name="name">mrp.production.form.quality</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_declare_nonconformity" type="object"
+                        string="Déclarer une non-conformité" class="btn-secondary"
+                        invisible="state in ('draft', 'cancel')"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_nonconformities" type="object"
+                        class="oe_stat_button" icon="fa-exclamation-triangle">
+                    <field name="nc_count" widget="statinfo" string="Non-conformités"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Qualité" name="quality">
+                    <group>
+                        <group string="Indicateurs">
+                            <field name="defect_rate"/>
+                            <field name="first_pass_yield"/>
+                            <field name="quality_alert"/>
+                        </group>
+                        <group string="Quantités">
+                            <field name="qty_defective"/>
+                            <field name="qty_scrapped_nc"/>
+                        </group>
+                    </group>
+                    <field name="nc_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="defect_type_id"/>
+                            <field name="qty_defective"/>
+                            <field name="disposition"/>
+                            <field name="state"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

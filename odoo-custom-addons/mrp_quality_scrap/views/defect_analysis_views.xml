@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quality_defect_analysis_form" model="ir.ui.view">
+        <field name="name">quality.defect.analysis.form</field>
+        <field name="model">quality.defect.analysis</field>
+        <field name="arch" type="xml">
+            <form string="Taux de défauts et rebuts">
+                <header>
+                    <button name="action_compute" string="Calculer" type="object"
+                            class="btn-primary"/>
+                    <button name="action_load_demo_data" string="Charger les données de démo"
+                            type="object" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Tableau de bord qualité</h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                        <group>
+                            <field name="product_ids" widget="many2many_tags"/>
+                            <field name="threshold"/>
+                        </group>
+                    </group>
+                    <field name="global_alert" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="alert alert-danger" role="alert" invisible="not global_alert">
+                        <strong>Alerte :</strong> le taux de défauts global dépasse le seuil défini.
+                    </div>
+                    <group string="Indicateurs globaux">
+                        <group>
+                            <field name="total_produced"/>
+                            <field name="total_defective"/>
+                            <field name="total_scrapped"/>
+                        </group>
+                        <group>
+                            <field name="defect_rate" decoration-danger="global_alert"
+                                   decoration-success="not global_alert" style="font-size: 1.4em;"/>
+                            <field name="first_pass_yield"/>
+                            <field name="scrap_cost"/>
+                        </group>
+                    </group>
+                    <group string="Vérification des résultats (contrôle croisé SQL)">
+                        <field name="sql_defective_qty"/>
+                        <field name="check_status"/>
+                    </group>
+                    <notebook>
+                        <page string="Par produit">
+                            <field name="line_ids" readonly="1">
+                                <list decoration-danger="is_alert">
+                                    <field name="product_id"/>
+                                    <field name="produced_qty"/>
+                                    <field name="defective_qty"/>
+                                    <field name="scrapped_qty"/>
+                                    <field name="defect_rate"/>
+                                    <field name="first_pass_yield"/>
+                                    <field name="scrap_cost"/>
+                                    <field name="is_alert" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Pareto par type de défaut">
+                            <field name="pareto_ids" readonly="1">
+                                <list>
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="defect_type_id"/>
+                                    <field name="defective_qty"/>
+                                    <field name="percent"/>
+                                    <field name="cumulative_percent"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_quality_defect_analysis" model="ir.actions.act_window">
+        <field name="name">Taux de défauts et rebuts</field>
+        <field name="res_model">quality.defect.analysis</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

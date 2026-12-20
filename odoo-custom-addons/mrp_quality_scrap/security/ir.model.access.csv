@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_quality_defect_type_user,quality.defect.type.user,model_quality_defect_type,mrp.group_mrp_user,1,0,0,0
+access_quality_defect_type_manager,quality.defect.type.manager,model_quality_defect_type,mrp.group_mrp_manager,1,1,1,1
+access_quality_nonconformity_user,quality.nonconformity.user,model_quality_nonconformity,mrp.group_mrp_user,1,1,1,0
+access_quality_nonconformity_manager,quality.nonconformity.manager,model_quality_nonconformity,mrp.group_mrp_manager,1,1,1,1
+access_quality_defect_analysis,quality.defect.analysis,model_quality_defect_analysis,mrp.group_mrp_user,1,1,1,1
+access_quality_defect_analysis_line,quality.defect.analysis.line,model_quality_defect_analysis_line,mrp.group_mrp_user,1,1,1,1
+access_quality_defect_analysis_pareto,quality.defect.analysis.pareto,model_quality_defect_analysis_pareto,mrp.group_mrp_user,1,1,1,1

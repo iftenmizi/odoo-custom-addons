@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- LIST -->
+    <record id="view_quality_nonconformity_list" model="ir.ui.view">
+        <field name="name">quality.nonconformity.list</field>
+        <field name="model">quality.nonconformity</field>
+        <field name="arch" type="xml">
+            <list string="Non-conformités" decoration-danger="severity == 'critical'"
+                  decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="production_id"/>
+                <field name="product_id"/>
+                <field name="defect_type_id"/>
+                <field name="severity" widget="badge"
+                       decoration-danger="severity == 'critical'"
+                       decoration-warning="severity == 'major'"
+                       decoration-info="severity == 'minor'"/>
+                <field name="disposition"/>
+                <field name="qty_defective" sum="Total défectueux"/>
+                <field name="qty_scrapped" sum="Total rebuté"/>
+                <field name="cost_scrap" sum="Coût total"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'closed'"
+                       decoration-info="state == 'confirmed'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- FORM -->
+    <record id="view_quality_nonconformity_form" model="ir.ui.view">
+        <field name="name">quality.nonconformity.form</field>
+        <field name="model">quality.nonconformity</field>
+        <field name="arch" type="xml">
+            <form string="Non-conformité">
+                <header>
+                    <button name="action_confirm" string="Confirmer" type="object"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_create_scrap" string="Créer le rebut de stock"
+                            type="object" class="btn-secondary"
+                            invisible="state not in ('confirmed', 'closed') or disposition != 'scrap' or scrap_id or qty_scrapped &lt;= 0"/>
+                    <button name="action_close" string="Clôturer" type="object"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_cancel" string="Annuler" type="object"
+                            invisible="state in ('closed', 'cancel')"/>
+                    <button name="action_draft" string="Remettre en brouillon" type="object"
+                            invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Contexte de production">
+                            <field name="production_id" readonly="state != 'draft'"/>
+                            <field name="product_id"/>
+                            <field name="workcenter_id"/>
+                            <field name="date"/>
+                            <field name="responsible_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Défaut et décision">
+                            <field name="defect_type_id" options="{'no_create': True}"/>
+                            <field name="severity"/>
+                            <field name="qty_defective"/>
+                            <field name="disposition"/>
+                            <field name="qty_scrapped"/>
+                            <field name="cost_scrap"/>
+                            <field name="scrap_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="product_uom_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Cause / description">
+                        <field name="description" nolabel="1"
+                               placeholder="Décrire le défaut observé et la cause probable..."/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- SEARCH -->
+    <record id="view_quality_nonconformity_search" model="ir.ui.view">
+        <field name="name">quality.nonconformity.search</field>
+        <field name="model">quality.nonconformity</field>
+        <field name="arch" type="xml">
+            <search string="Non-conformités">
+                <field name="name"/>
+                <field name="production_id"/>
+                <field name="product_id"/>
+                <field name="defect_type_id"/>
+                <filter name="filter_draft" string="Brouillon" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_confirmed" string="Confirmées" domain="[('state', '=', 'confirmed')]"/>
+                <separator/>
+                <filter name="filter_scrap" string="Mises au rebut" domain="[('disposition', '=', 'scrap')]"/>
+                <filter name="filter_critical" string="Critiques" domain="[('severity', '=', 'critical')]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_product" string="Produit" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_type" string="Type de défaut" context="{'group_by': 'defect_type_id'}"/>
+                    <filter name="group_workcenter" string="Poste de travail" context="{'group_by': 'workcenter_id'}"/>
+                    <filter name="group_month" string="Mois" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- PIVOT / GRAPH -->
+    <record id="view_quality_nonconformity_pivot" model="ir.ui.view">
+        <field name="name">quality.nonconformity.pivot</field>
+        <field name="model">quality.nonconformity</field>
+        <field name="arch" type="xml">
+            <pivot string="Analyse des non-conformités">
+                <field name="product_id" type="row"/>
+                <field name="defect_type_id" type="col"/>
+                <field name="qty_defective" type="measure"/>
+                <field name="qty_scrapped" type="measure"/>
+                <field name="cost_scrap" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_quality_nonconformity_graph" model="ir.ui.view">
+        <field name="name">quality.nonconformity.graph</field>
+        <field name="model">quality.nonconformity</field>
+        <field name="arch" type="xml">
+            <graph string="Défauts par type" type="bar">
+                <field name="defect_type_id"/>
+                <field name="qty_defective" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ACTIONS -->
+    <record id="action_quality_nonconformity" model="ir.actions.act_window">
+        <field name="name">Non-conformités</field>
+        <field name="res_model">quality.nonconformity</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quality_nonconformity_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune non-conformité enregistrée</p>
+            <p>Déclarez les défauts constatés sur vos ordres de fabrication.</p>
+        </field>
+    </record>
+
+    <record id="action_quality_nonconformity_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse des non-conformités</field>
+        <field name="res_model">quality.nonconformity</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('state', 'in', ('confirmed', 'closed'))]</field>
+        <field name="search_view_id" ref="view_quality_nonconformity_search"/>
+    </record>
+</odoo>
