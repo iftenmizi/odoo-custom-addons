@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_QC" targetNamespace="http://bpmn.io/schema/bpmn" exporter="ERP Lab" exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_QC">
+    <bpmn:participant id="Participant_Prod" name="Process 1 - Production (Odoo MRP): manufacturing order" processRef="Process_Prod" />
+    <bpmn:participant id="Participant_Quality" name="Process 2 - Quality analysis (custom module mrp_quality_scrap)" processRef="Process_Quality" />
+    <bpmn:messageFlow id="MF1" name="NC logged" sourceRef="Task_LogNC" targetRef="Start_NC" />
+    <bpmn:messageFlow id="MF2" name="Quality alert" sourceRef="Task_Alert" targetRef="Task_Disposition" />
+    <bpmn:textAnnotation id="Ann_1"><bpmn:text>Data exchanged: order no., product, defective quantity, defect type, scrap cost</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Ann_2"><bpmn:text>Defect rate = sum of defective qty / sum of produced qty x 100 (default threshold: 5 %)</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="Ann_1_assoc" sourceRef="Ann_1" targetRef="Start_NC" />
+    <bpmn:association id="Ann_2_assoc" sourceRef="Ann_2" targetRef="Task_Compute" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Prod" name="Production" isExecutable="false">
+    <bpmn:startEvent id="Start_Prod" name="Production need">
+    <bpmn:outgoing>F1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_Create" name="Create and confirm manufacturing order">
+    <bpmn:incoming>F1</bpmn:incoming>
+    <bpmn:outgoing>F2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="Task_Produce" name="Produce (consume components)">
+    <bpmn:incoming>F2</bpmn:incoming>
+    <bpmn:outgoing>F3</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="Task_Inspect" name="Inspect quality">
+    <bpmn:incoming>F3</bpmn:incoming>
+    <bpmn:outgoing>F4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_Defect" name="Defect detected?">
+    <bpmn:incoming>F4</bpmn:incoming>
+    <bpmn:outgoing>F5</bpmn:outgoing>
+    <bpmn:outgoing>F6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_Done" name="Close order (Done)">
+    <bpmn:incoming>F5</bpmn:incoming>
+    <bpmn:incoming>F8</bpmn:incoming>
+    <bpmn:outgoing>F9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_OK" name="Order closed">
+    <bpmn:incoming>F9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_LogNC" name="Log non-conformity (Odoo)">
+    <bpmn:incoming>F6</bpmn:incoming>
+    <bpmn:outgoing>F7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_Disposition" name="Decide: scrap / rework / deviation">
+    <bpmn:incoming>F7</bpmn:incoming>
+    <bpmn:outgoing>F8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="F1" name="" sourceRef="Start_Prod" targetRef="Task_Create" />
+    <bpmn:sequenceFlow id="F2" name="" sourceRef="Task_Create" targetRef="Task_Produce" />
+    <bpmn:sequenceFlow id="F3" name="" sourceRef="Task_Produce" targetRef="Task_Inspect" />
+    <bpmn:sequenceFlow id="F4" name="" sourceRef="Task_Inspect" targetRef="GW_Defect" />
+    <bpmn:sequenceFlow id="F5" name="No" sourceRef="GW_Defect" targetRef="Task_Done" />
+    <bpmn:sequenceFlow id="F6" name="Yes" sourceRef="GW_Defect" targetRef="Task_LogNC" />
+    <bpmn:sequenceFlow id="F7" name="" sourceRef="Task_LogNC" targetRef="Task_Disposition" />
+    <bpmn:sequenceFlow id="F8" name="" sourceRef="Task_Disposition" targetRef="Task_Done" />
+    <bpmn:sequenceFlow id="F9" name="" sourceRef="Task_Done" targetRef="End_OK" />
+  </bpmn:process>
+  <bpmn:process id="Process_Quality" name="Quality analysis" isExecutable="false">
+    <bpmn:startEvent id="Start_NC" name="NC received">
+    <bpmn:outgoing>G1</bpmn:outgoing>
+    <bpmn:messageEventDefinition id="Start_NC_med" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_Compute" name="Compute defect rate, FPY and Pareto (Python)">
+    <bpmn:incoming>G1</bpmn:incoming>
+    <bpmn:outgoing>G2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="GW_Rate" name="Rate &gt; threshold?">
+    <bpmn:incoming>G2</bpmn:incoming>
+    <bpmn:outgoing>G3</bpmn:outgoing>
+    <bpmn:outgoing>G4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_Alert" name="Create alert + root-cause activity">
+    <bpmn:incoming>G3</bpmn:incoming>
+    <bpmn:outgoing>G5</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_KPI" name="Update KPI dashboard">
+    <bpmn:incoming>G4</bpmn:incoming>
+    <bpmn:outgoing>G6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Alert" name="Corrective action started">
+    <bpmn:incoming>G5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="End_KPI" name="KPI up to date">
+    <bpmn:incoming>G6</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="G1" name="" sourceRef="Start_NC" targetRef="Task_Compute" />
+    <bpmn:sequenceFlow id="G2" name="" sourceRef="Task_Compute" targetRef="GW_Rate" />
+    <bpmn:sequenceFlow id="G3" name="Yes" sourceRef="GW_Rate" targetRef="Task_Alert" />
+    <bpmn:sequenceFlow id="G4" name="No" sourceRef="GW_Rate" targetRef="Task_KPI" />
+    <bpmn:sequenceFlow id="G5" name="" sourceRef="Task_Alert" targetRef="End_Alert" />
+    <bpmn:sequenceFlow id="G6" name="" sourceRef="Task_KPI" targetRef="End_KPI" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_QC">
+      <bpmndi:BPMNShape id="Participant_Prod_di" bpmnElement="Participant_Prod" isHorizontal="true"><dc:Bounds x="160" y="40" width="1100" height="300" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Quality_di" bpmnElement="Participant_Quality" isHorizontal="true"><dc:Bounds x="160" y="380" width="1100" height="300" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Prod_di" bpmnElement="Start_Prod"><dc:Bounds x="180" y="152" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="158" y="192" width="80" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Create_di" bpmnElement="Task_Create"><dc:Bounds x="250" y="130" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Produce_di" bpmnElement="Task_Produce"><dc:Bounds x="380" y="130" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Inspect_di" bpmnElement="Task_Inspect"><dc:Bounds x="510" y="130" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Defect_di" bpmnElement="GW_Defect" isMarkerVisible="true"><dc:Bounds x="650" y="145" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="625" y="115" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Done_di" bpmnElement="Task_Done"><dc:Bounds x="765" y="130" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_OK_di" bpmnElement="End_OK"><dc:Bounds x="910" y="152" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="888" y="192" width="80" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LogNC_di" bpmnElement="Task_LogNC"><dc:Bounds x="625" y="235" width="100" height="70" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Disposition_di" bpmnElement="Task_Disposition"><dc:Bounds x="765" y="235" width="100" height="70" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_NC_di" bpmnElement="Start_NC"><dc:Bounds x="657" y="502" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="635" y="542" width="80" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Compute_di" bpmnElement="Task_Compute"><dc:Bounds x="740" y="480" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Rate_di" bpmnElement="GW_Rate" isMarkerVisible="true"><dc:Bounds x="890" y="495" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="865" y="465" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Alert_di" bpmnElement="Task_Alert"><dc:Bounds x="990" y="400" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_KPI_di" bpmnElement="Task_KPI"><dc:Bounds x="990" y="560" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Alert_di" bpmnElement="End_Alert"><dc:Bounds x="1160" y="422" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1138" y="462" width="80" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_KPI_di" bpmnElement="End_KPI"><dc:Bounds x="1160" y="582" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1138" y="622" width="80" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ann_1_di" bpmnElement="Ann_1"><dc:Bounds x="190" y="415" width="300" height="55" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ann_2_di" bpmnElement="Ann_2"><dc:Bounds x="190" y="580" width="300" height="55" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1"><di:waypoint x="216" y="170" /><di:waypoint x="250" y="170" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2"><di:waypoint x="350" y="170" /><di:waypoint x="380" y="170" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F3_di" bpmnElement="F3"><di:waypoint x="480" y="170" /><di:waypoint x="510" y="170" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F4_di" bpmnElement="F4"><di:waypoint x="610" y="170" /><di:waypoint x="650" y="170" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F5_di" bpmnElement="F5"><di:waypoint x="700" y="170" /><di:waypoint x="765" y="170" /><bpmndi:BPMNLabel><dc:Bounds x="722" y="148" width="30" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F6_di" bpmnElement="F6"><di:waypoint x="675" y="195" /><di:waypoint x="675" y="235" /><bpmndi:BPMNLabel><dc:Bounds x="683" y="205" width="30" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F7_di" bpmnElement="F7"><di:waypoint x="725" y="270" /><di:waypoint x="765" y="270" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F8_di" bpmnElement="F8"><di:waypoint x="815" y="235" /><di:waypoint x="815" y="210" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F9_di" bpmnElement="F9"><di:waypoint x="865" y="170" /><di:waypoint x="910" y="170" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G1_di" bpmnElement="G1"><di:waypoint x="693" y="520" /><di:waypoint x="740" y="520" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G2_di" bpmnElement="G2"><di:waypoint x="840" y="520" /><di:waypoint x="890" y="520" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G3_di" bpmnElement="G3"><di:waypoint x="915" y="495" /><di:waypoint x="915" y="440" /><di:waypoint x="990" y="440" /><bpmndi:BPMNLabel><dc:Bounds x="925" y="455" width="30" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G4_di" bpmnElement="G4"><di:waypoint x="915" y="545" /><di:waypoint x="915" y="600" /><di:waypoint x="990" y="600" /><bpmndi:BPMNLabel><dc:Bounds x="925" y="560" width="30" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G5_di" bpmnElement="G5"><di:waypoint x="1110" y="440" /><di:waypoint x="1160" y="440" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G6_di" bpmnElement="G6"><di:waypoint x="1110" y="600" /><di:waypoint x="1160" y="600" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF1_di" bpmnElement="MF1"><di:waypoint x="675" y="305" /><di:waypoint x="675" y="502" /><bpmndi:BPMNLabel><dc:Bounds x="685" y="400" width="54" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF2_di" bpmnElement="MF2"><di:waypoint x="1050" y="400" /><di:waypoint x="1050" y="350" /><di:waypoint x="815" y="350" /><di:waypoint x="815" y="305" /><bpmndi:BPMNLabel><dc:Bounds x="880" y="352" width="78" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Ann_1_assoc_di" bpmnElement="Ann_1_assoc"><di:waypoint x="490" y="445" /><di:waypoint x="657" y="520" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Ann_2_assoc_di" bpmnElement="Ann_2_assoc"><di:waypoint x="490" y="607" /><di:waypoint x="790" y="607" /><di:waypoint x="790" y="560" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
